@@ -1,0 +1,16 @@
+{
+	"name": "mindtek-production-order-wizard",
+	"version": "1.0.0",
+	"description": "Freestyle SAPUI5 wizard for creating a fictional PP production order",
+	"private": true,
+	"scripts": {
+		"start": "ui5 serve --port 8087 --open index.html",
+		"serve": "ui5 serve --port 8087",
+		"test": "node scripts/run-tests.js"
+	},
+	"devDependencies": {
+		"@ui5/cli": "^3.9.0",
+		"puppeteer": "^24.43.1",
+		"ui5-middleware-livereload": "^3.4.0"
+	}
+}

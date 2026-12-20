@@ -1,0 +1,300 @@
+<mvc:View
+	controllerName="mindtek.productionorder.wizard.controller.Wizard"
+	displayBlock="true"
+	height="100%"
+	xmlns="sap.m"
+	xmlns:mvc="sap.ui.core.mvc"
+	xmlns:f="sap.ui.layout.form"
+	xmlns:core="sap.ui.core">
+
+	<NavContainer id="wizardNav" height="100%">
+		<pages>
+			<Page id="wizardPage" class="ppWizardPage" title="{i18n>appTitle}" showNavButton="false" enableScrolling="true">
+				<subHeader>
+					<Toolbar>
+						<Title text="Helvetia Motion AG" />
+						<ToolbarSpacer />
+						<Text text="Production planner" />
+					</Toolbar>
+				</subHeader>
+				<content>
+					<MessageStrip text="{i18n>sampleStrip}" type="Information" showIcon="true" class="sapUiSmallMargin" />
+					<Wizard
+						id="orderWizard"
+						enableBranching="true"
+						renderMode="Page"
+						showNextButton="false"
+						finishButtonText="{i18n>create}"
+						navigationChange="onNavigationChange">
+						<steps>
+							<WizardStep id="stepOrder" title="{i18n>stepOrder}" validated="false">
+								<Text id="introOrder" text="{wizard>/introOrder}" class="ppStepIntro" />
+								<f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12" emptySpanXL="4" emptySpanL="4" emptySpanM="0" emptySpanS="0" columnsXL="1" columnsL="1" columnsM="1">
+									<f:content>
+										<Label text="{i18n>material}" visible="{= !${wizard>/rework} }" required="true" />
+										<Input
+											id="materialInput"
+											visible="{= !${wizard>/rework} }"
+											value="{wizard>/materialDisplay}"
+											showValueHelp="true"
+											valueHelpOnly="true"
+											valueHelpRequest="onMaterialHelp"
+											placeholder="{i18n>material}" />
+										<Label text="{i18n>materialDescription}" visible="{= !${wizard>/rework} &amp;&amp; !!${wizard>/material} }" />
+										<Text visible="{= !${wizard>/rework} &amp;&amp; !!${wizard>/material} }" text="{wizard>/materialText}" />
+										<Label text="{i18n>productionPlant}" required="true" />
+										<Input
+											id="productionPlantInput"
+											value="{wizard>/productionPlantDisplay}"
+											showValueHelp="true"
+											valueHelpOnly="true"
+											valueHelpRequest="onProductionPlantHelp" />
+										<Label text="{i18n>planningPlant}" required="true" />
+										<Input
+											id="planningPlantInput"
+											value="{wizard>/planningPlantDisplay}"
+											showValueHelp="true"
+											valueHelpOnly="true"
+											valueHelpRequest="onPlanningPlantHelp" />
+										<Label text="{i18n>orderType}" required="true" />
+										<Select id="orderTypeSelect" selectedKey="{wizard>/orderType}" forceSelection="false" change="onOrderTypeChange">
+											<core:Item key="" text="" />
+											<core:Item key="STANDARD" text="{i18n>orderTypeStandard}" />
+											<core:Item key="REWORK" text="{i18n>orderTypeRework}" />
+										</Select>
+										<Label text="{i18n>mrpController}" visible="{wizard>/rework}" required="true" />
+										<Select id="mrpSelect" visible="{wizard>/rework}" selectedKey="{wizard>/mrpController}" forceSelection="false" change="onFieldChange">
+											<core:Item key="" text="" />
+											<core:Item key="001" text="001 Anna Keller" />
+											<core:Item key="002" text="002 Luca Meier" />
+										</Select>
+										<Label text="{i18n>productionScheduler}" visible="{wizard>/rework}" required="true" />
+										<Select id="schedulerSelect" visible="{wizard>/rework}" selectedKey="{wizard>/productionScheduler}" forceSelection="false" change="onFieldChange">
+											<core:Item key="" text="" />
+											<core:Item key="010" text="010 Marco Brunner" />
+											<core:Item key="020" text="020 Sofia Frei" />
+										</Select>
+										<Label text="{i18n>shortText}" visible="{wizard>/rework}" required="true" />
+										<Input id="shortTextInput" visible="{wizard>/rework}" value="{wizard>/shortText}" liveChange="onFieldChange" />
+									</f:content>
+								</f:SimpleForm>
+							</WizardStep>
+
+							<WizardStep id="stepQuantity" title="{i18n>stepQuantity}" validated="false">
+								<Text text="{i18n>introQuantity}" class="ppStepIntro" />
+								<MessageStrip visible="{wizard>/pastDateWarning}" text="{i18n>pastDateWarning}" type="Warning" showIcon="true" class="sapUiSmallMarginBottom" />
+								<f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12" emptySpanXL="4" emptySpanL="4" emptySpanM="0" emptySpanS="0" columnsXL="1" columnsL="1" columnsM="1">
+									<f:content>
+										<Label text="{i18n>quantity}" required="true" />
+										<Input id="quantityInput" value="{wizard>/quantity}" type="Number" liveChange="onHeaderChange" />
+										<Label text="{i18n>unit}" required="{wizard>/rework}" />
+										<Text visible="{= !${wizard>/rework} }" text="{wizard>/unit}" />
+										<Select id="unitSelect" visible="{wizard>/rework}" selectedKey="{wizard>/unit}" forceSelection="false" change="onHeaderChange">
+											<core:Item key="" text="" />
+											<core:Item key="PC" text="PC" />
+											<core:Item key="KG" text="KG" />
+											<core:Item key="H" text="H" />
+										</Select>
+										<Label text="{i18n>scrap}" />
+										<Input id="scrapInput" value="{wizard>/scrap}" type="Number" liveChange="onHeaderChange" />
+										<Label text="{i18n>schedulingType}" required="true" />
+										<Select id="schedulingSelect" selectedKey="{wizard>/schedulingType}" change="onSchedulingChange">
+											<core:Item key="BACKWARD" text="{i18n>schedulingBackward}" />
+											<core:Item key="FORWARD" text="{i18n>schedulingForward}" />
+											<core:Item key="TODAY" text="{i18n>schedulingToday}" />
+										</Select>
+										<Label text="{i18n>finishDate}" visible="{= ${wizard>/schedulingType} === 'BACKWARD' }" required="true" />
+										<DatePicker id="finishDatePicker" visible="{= ${wizard>/schedulingType} === 'BACKWARD' }" value="{wizard>/finishDate}" valueFormat="yyyy-MM-dd" displayFormat="medium" change="onHeaderChange" />
+										<Label text="{i18n>startDate}" visible="{= ${wizard>/schedulingType} === 'FORWARD' }" required="true" />
+										<DatePicker id="startDatePicker" visible="{= ${wizard>/schedulingType} === 'FORWARD' }" value="{wizard>/startDate}" valueFormat="yyyy-MM-dd" displayFormat="medium" change="onHeaderChange" />
+										<Label text="{i18n>marginKey}" />
+										<Select id="marginSelect" selectedKey="{wizard>/marginKey}" forceSelection="false" change="onMarginChange">
+											<core:Item key="" text="" />
+											<core:Item key="000" text="000 Standard" />
+											<core:Item key="001" text="001 Short" />
+										</Select>
+										<Label text="{i18n>floatBefore}" />
+										<Input id="floatBeforeInput" value="{wizard>/floatBefore}" type="Number" editable="{= !${wizard>/marginKey} }" liveChange="onFieldChange" />
+										<Label text="{i18n>floatAfter}" />
+										<Input id="floatAfterInput" value="{wizard>/floatAfter}" type="Number" editable="{= !${wizard>/marginKey} }" liveChange="onFieldChange" />
+										<Label text="{i18n>releasePeriod}" />
+										<Input id="releasePeriodInput" value="{wizard>/releasePeriod}" type="Number" editable="{= !${wizard>/marginKey} }" liveChange="onFieldChange" />
+										<Label text="{i18n>priority}" />
+										<Select id="prioritySelect" selectedKey="{wizard>/priority}" forceSelection="false" change="onFieldChange">
+											<core:Item key="" text="" />
+											<core:Item key="1" text="{i18n>priorityHigh}" />
+											<core:Item key="2" text="{i18n>priorityMedium}" />
+											<core:Item key="3" text="{i18n>priorityLow}" />
+										</Select>
+									</f:content>
+								</f:SimpleForm>
+							</WizardStep>
+
+							<WizardStep id="stepComponents" title="{i18n>stepComponents}" validated="false">
+								<Text text="{wizard>/introComponents}" class="ppStepIntro" />
+								<MessageStrip id="componentStrip" visible="{wizard>/componentBlocked}" text="{wizard>/componentMessage}" type="Error" showIcon="true" class="sapUiSmallMarginBottom" />
+								<MessageStrip visible="{wizard>/bomChoiceRequired}" text="{i18n>chooseBom}" type="Information" showIcon="true" class="sapUiSmallMarginBottom" />
+								<f:SimpleForm visible="{= !${wizard>/rework} }" editable="true" layout="ResponsiveGridLayout" labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12" columnsXL="1" columnsL="1" columnsM="1">
+									<f:content>
+										<Label text="{i18n>bomAlternative}" visible="{wizard>/bomChoiceRequired}" required="true" />
+										<Select id="bomSelect" visible="{wizard>/bomChoiceRequired}" selectedKey="{wizard>/selectedBom}" forceSelection="false" change="onBomChange" items="{wizard>/bomChoices}">
+											<core:Item key="{wizard>key}" text="{wizard>text}" />
+										</Select>
+										<Label text="{i18n>bom}" visible="{= !${wizard>/bomChoiceRequired} &amp;&amp; !!${wizard>/selectedBomText} }" />
+										<Text visible="{= !${wizard>/bomChoiceRequired} &amp;&amp; !!${wizard>/selectedBomText} }" text="{wizard>/selectedBomText}" />
+										<Label text="{i18n>explosionDate}" />
+										<Text text="{wizard>/explosionDate}" />
+									</f:content>
+								</f:SimpleForm>
+								<Toolbar visible="{wizard>/rework}">
+									<Select id="manualComponentSelect" selectedKey="{wizard>/manualComponent}" forceSelection="false" width="16rem" items="{wizard>/componentCatalog}">
+										<core:Item key="{wizard>id}" text="{wizard>text}" />
+									</Select>
+									<Input id="manualQtyInput" value="{wizard>/manualQty}" type="Number" width="6rem" placeholder="{i18n>quantity}" />
+									<Button id="addComponentButton" text="{i18n>addComponent}" press="onAddComponent" />
+								</Toolbar>
+								<Table id="componentTable" inset="false" items="{wizard>/components}" noDataText="{i18n>manualComponents}">
+									<columns>
+										<Column width="4rem"><Text text="{i18n>item}" /></Column>
+										<Column><Text text="{i18n>component}" /></Column>
+										<Column><Text text="{i18n>materialDescription}" /></Column>
+										<Column width="8rem"><Text text="{i18n>requiredQuantity}" /></Column>
+										<Column width="4rem"><Text text="{i18n>unit}" /></Column>
+										<Column width="5rem"><Text text="{i18n>remove}" /></Column>
+									</columns>
+									<items>
+										<ColumnListItem>
+											<cells>
+												<Text text="{wizard>item}" />
+												<Text text="{wizard>component}" />
+												<Text text="{wizard>description}" />
+												<Input value="{wizard>quantity}" type="Number" liveChange="onComponentQtyChange" />
+												<Text text="{wizard>unit}" />
+												<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>remove}" press="onRemoveComponent" />
+											</cells>
+										</ColumnListItem>
+									</items>
+								</Table>
+							</WizardStep>
+
+							<WizardStep id="stepOperations" title="{i18n>stepOperations}" validated="false">
+								<Text text="{wizard>/introOperations}" class="ppStepIntro" />
+								<MessageStrip visible="{wizard>/operationBlocked}" text="{wizard>/operationMessage}" type="Error" showIcon="true" class="sapUiSmallMarginBottom" />
+								<MessageStrip visible="{wizard>/routingChoiceRequired}" text="{i18n>chooseRouting}" type="Information" showIcon="true" class="sapUiSmallMarginBottom" />
+								<f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12" columnsXL="1" columnsL="1" columnsM="1">
+									<f:content>
+										<Label text="{i18n>useReferenceSet}" visible="{wizard>/rework}" />
+										<Select id="refSetChoice" visible="{wizard>/rework}" selectedKey="{wizard>/useRefSet}" change="onRefSetChoice">
+											<core:Item key="NO" text="{i18n>no}" />
+											<core:Item key="YES" text="{i18n>yes}" />
+										</Select>
+										<Label text="{i18n>referenceSet}" visible="{= ${wizard>/rework} &amp;&amp; ${wizard>/useRefSet} === 'YES' }" required="true" />
+										<Select id="refSetSelect" visible="{= ${wizard>/rework} &amp;&amp; ${wizard>/useRefSet} === 'YES' }" selectedKey="{wizard>/refSet}" forceSelection="false" change="onRefSetChange" items="{wizard>/refSets}">
+											<core:Item key="{wizard>id}" text="{wizard>text}" />
+										</Select>
+										<Label text="{i18n>routing}" visible="{= !${wizard>/rework} &amp;&amp; !${wizard>/routingChoiceRequired} &amp;&amp; !!${wizard>/selectedRoutingText} }" />
+										<Text visible="{= !${wizard>/rework} &amp;&amp; !${wizard>/routingChoiceRequired} &amp;&amp; !!${wizard>/selectedRoutingText} }" text="{wizard>/selectedRoutingText}" />
+										<Label text="{i18n>routing}" visible="{wizard>/routingChoiceRequired}" required="true" />
+										<Select id="routingSelect" visible="{wizard>/routingChoiceRequired}" selectedKey="{wizard>/selectedRouting}" forceSelection="false" change="onRoutingChange" items="{wizard>/routingChoices}">
+											<core:Item key="{wizard>key}" text="{wizard>text}" />
+										</Select>
+										<Label text="{i18n>schedulingType}" />
+										<Text text="{wizard>/schedulingTypeText}" />
+										<Label text="{i18n>calculatedStart}" />
+										<Text id="calculatedStartText" text="{wizard>/calculatedStart}" />
+										<Label text="{i18n>calculatedFinish}" />
+										<Text id="calculatedFinishText" text="{wizard>/calculatedFinish}" />
+									</f:content>
+								</f:SimpleForm>
+								<Table id="operationTable" items="{wizard>/operations}">
+									<columns>
+										<Column width="5rem"><Text text="{i18n>operation}" /></Column>
+										<Column><Text text="{i18n>operationDescription}" /></Column>
+										<Column><Text text="{i18n>workCenter}" /></Column>
+										<Column width="8rem"><Text text="{i18n>durationHours}" /></Column>
+									</columns>
+									<items>
+										<ColumnListItem>
+											<cells>
+												<Text text="{wizard>operation}" />
+												<Input value="{wizard>description}" editable="{wizard>/operationRename}" liveChange="onOperationRename" />
+												<Text text="{wizard>workCenter}" />
+												<Text text="{wizard>duration}" />
+											</cells>
+										</ColumnListItem>
+									</items>
+								</Table>
+							</WizardStep>
+
+							<WizardStep id="stepReview" title="{i18n>stepReview}" validated="true">
+								<VBox class="ppReviewSection">
+									<Toolbar>
+										<Title text="{i18n>reviewOrder}" level="H3" />
+										<ToolbarSpacer />
+										<Button text="{i18n>edit}" type="Transparent" press="onEditOrder" />
+									</Toolbar>
+									<Text text="{wizard>/reviewOrder}" />
+								</VBox>
+								<VBox class="ppReviewSection">
+									<Toolbar>
+										<Title text="{i18n>reviewQuantity}" level="H3" />
+										<ToolbarSpacer />
+										<Button text="{i18n>edit}" type="Transparent" press="onEditQuantity" />
+									</Toolbar>
+									<Text text="{wizard>/reviewQuantity}" />
+								</VBox>
+								<VBox class="ppReviewSection">
+									<Toolbar>
+										<Title text="{i18n>reviewComponents}" level="H3" />
+										<ToolbarSpacer />
+										<Button text="{i18n>edit}" type="Transparent" press="onEditComponents" />
+									</Toolbar>
+									<Text text="{wizard>/reviewComponents}" />
+								</VBox>
+								<VBox class="ppReviewSection">
+									<Toolbar>
+										<Title text="{i18n>reviewOperations}" level="H3" />
+										<ToolbarSpacer />
+										<Button text="{i18n>edit}" type="Transparent" press="onEditOperations" />
+									</Toolbar>
+									<Text text="{wizard>/reviewOperations}" />
+								</VBox>
+							</WizardStep>
+						</steps>
+					</Wizard>
+				</content>
+				<footer>
+					<Toolbar>
+						<Button id="cancelButton" text="{i18n>cancel}" press="onCancel" />
+						<ToolbarSpacer />
+						<Button id="previousButton" text="{i18n>previous}" visible="{wizard>/showPrevious}" press="onPrevious" />
+						<Button id="nextButton" text="{i18n>next}" type="Emphasized" visible="{wizard>/showNext}" enabled="{wizard>/nextEnabled}" press="onNext" />
+						<Button id="createButton" text="{i18n>create}" type="Emphasized" visible="{wizard>/showCreate}" press="onCreate" />
+					</Toolbar>
+				</footer>
+			</Page>
+
+			<Page id="confirmPage" title="{i18n>confirmTitle}" showNavButton="false" enableScrolling="true">
+				<content>
+					<MessageStrip text="{i18n>sampleStrip}" type="Information" showIcon="true" class="sapUiSmallMargin" />
+					<VBox class="sapUiMediumMargin">
+						<Title id="confirmOrderNumber" class="ppConfirmTitle" text="{wizard>/confirmation/orderNumber}" level="H2" />
+						<ObjectStatus id="confirmStatus" text="{i18n>confirmStatus}" state="Success" />
+						<Text class="sapUiSmallMarginTop" text="{wizard>/confirmation/subject}" />
+						<Text text="{wizard>/confirmation/plant}" />
+						<Text text="{wizard>/confirmation/quantity}" />
+						<Text text="{wizard>/confirmation/schedule}" />
+						<Text class="sapUiSmallMarginTop" text="{i18n>confirmRelease}" />
+					</VBox>
+				</content>
+				<footer>
+					<Toolbar>
+						<ToolbarSpacer />
+						<Button id="closeButton" text="{i18n>close}" press="onClose" />
+						<Button id="createAnotherButton" text="{i18n>createAnother}" type="Emphasized" press="onCreateAnother" />
+					</Toolbar>
+				</footer>
+			</Page>
+		</pages>
+	</NavContainer>
+</mvc:View>
