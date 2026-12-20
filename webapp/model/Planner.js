@@ -23,6 +23,23 @@ sap.ui.define([
 		return oDate.getFullYear() + "-" + sMonth + "-" + sDay;
 	}
 
+	function formatStamp(oDate) {
+		if (!oDate) {
+			return "";
+		}
+		var sHour = String(oDate.getHours()).padStart(2, "0");
+		var sMinute = String(oDate.getMinutes()).padStart(2, "0");
+		return formatDay(oDate) + " " + sHour + ":" + sMinute;
+	}
+
+	function atTime(oDate, iHour) {
+		return new Date(oDate.getFullYear(), oDate.getMonth(), oDate.getDate(), iHour, 0, 0);
+	}
+
+	function addHours(oDate, fHours) {
+		return new Date(oDate.getTime() + fHours * 60 * 60 * 1000);
+	}
+
 	function addDays(oDate, iDays) {
 		var oCopy = new Date(oDate.getTime());
 		oCopy.setDate(oCopy.getDate() + iDays);
@@ -131,22 +148,23 @@ sap.ui.define([
 		var fHours = (aOperations || []).reduce(function (fSum, oOp) {
 			return fSum + (Number(oOp.duration) || 0);
 		}, 0);
-		var iDays = Math.max(1, Math.ceil(fHours / 8));
 		var oStart;
 		var oFinish;
 		if (oHeader.schedulingType === "BACKWARD") {
-			oFinish = parseDay(oHeader.finishDate);
-			oStart = oFinish ? addDays(oFinish, -(iDays - 1)) : null;
+			var oFinishDay = parseDay(oHeader.finishDate);
+			oFinish = oFinishDay ? atTime(oFinishDay, 16) : null;
+			oStart = oFinish ? addHours(oFinish, -fHours) : null;
 		} else if (oHeader.schedulingType === "FORWARD") {
-			oStart = parseDay(oHeader.startDate);
-			oFinish = oStart ? addDays(oStart, iDays - 1) : null;
+			var oStartDay = parseDay(oHeader.startDate);
+			oStart = oStartDay ? atTime(oStartDay, 8) : null;
+			oFinish = oStart ? addHours(oStart, fHours) : null;
 		} else {
-			oStart = today();
-			oFinish = addDays(oStart, iDays - 1);
+			oStart = atTime(today(), 8);
+			oFinish = addHours(oStart, fHours);
 		}
 		return {
-			start: formatDay(oStart),
-			finish: formatDay(oFinish),
+			start: formatStamp(oStart),
+			finish: formatStamp(oFinish),
 			hours: fHours
 		};
 	}

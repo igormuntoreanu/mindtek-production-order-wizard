@@ -95,6 +95,7 @@ sap.ui.define([
 	return Controller.extend("mindtek.productionorder.wizard.controller.Wizard", {
 		onInit: function () {
 			this._oBundle = null;
+			this._oValueHelp = null;
 			this.getView().setModel(new JSONModel(blankModel()), "wizard");
 			var that = this;
 			this.getOwnerComponent().getModel("i18n").getResourceBundle().then(function (oBundle) {
@@ -115,6 +116,13 @@ sap.ui.define([
 
 		_text: function (sKey) {
 			return this._oBundle ? this._oBundle.getText(sKey) : sKey;
+		},
+
+		_named: function (aItems, sId) {
+			var oItem = (aItems || []).filter(function (oRow) {
+				return oRow.id === sId;
+			})[0];
+			return oItem ? oItem.id + " " + oItem.name : sId;
 		},
 
 		_plantDisplay: function (sId) {
@@ -187,8 +195,15 @@ sap.ui.define([
 			return oStep ? this.getView().getLocalId(oStep) || oStep : "";
 		},
 
-		_stepKey: function () {
-			var sId = this.byId("orderWizard").getCurrentStep() || "";
+		_stepKey: function (vStep) {
+			var sId = "";
+			if (vStep && vStep.getId) {
+				sId = vStep.getId();
+			} else if (typeof vStep === "string") {
+				sId = vStep;
+			} else {
+				sId = this.byId("orderWizard").getCurrentStep() || "";
+			}
 			if (sId.indexOf("stepQuantity") !== -1) {
 				return "quantity";
 			}
@@ -202,6 +217,18 @@ sap.ui.define([
 				return "review";
 			}
 			return "order";
+		},
+
+		_enterStep: function (sKey) {
+			if (sKey === "components") {
+				this._prepareComponents();
+			}
+			if (sKey === "operations") {
+				this._prepareOperations();
+			}
+			if (sKey === "review") {
+				this._buildReview();
+			}
 		},
 
 		_orderValid: function () {
@@ -287,7 +314,11 @@ sap.ui.define([
 				oData.nextEnabled = false;
 			}
 			this._updatePastWarning();
-			this._model().refresh(true);
+			this._model().setProperty("/nextEnabled", oData.nextEnabled);
+			this._model().setProperty("/showNext", oData.showNext);
+			this._model().setProperty("/showPrevious", oData.showPrevious);
+			this._model().setProperty("/showCreate", oData.showCreate);
+			this._model().setProperty("/pastDateWarning", oData.pastDateWarning);
 		},
 
 		_updatePastWarning: function () {
@@ -438,8 +469,8 @@ sap.ui.define([
 			var aOrder = [];
 			if (oData.rework) {
 				aOrder.push(this._text("shortText") + ": " + oData.shortText);
-				aOrder.push(this._text("mrpController") + ": " + oData.mrpController);
-				aOrder.push(this._text("productionScheduler") + ": " + oData.productionScheduler);
+				aOrder.push(this._text("mrpController") + ": " + this._named(MasterData.mrpControllers, oData.mrpController));
+				aOrder.push(this._text("productionScheduler") + ": " + this._named(MasterData.schedulers, oData.productionScheduler));
 			} else {
 				aOrder.push(this._text("material") + ": " + oData.materialDisplay);
 			}
@@ -485,25 +516,9 @@ sap.ui.define([
 			this._model().refresh(true);
 		},
 
-		_lockBranch: function () {
-			var oOrder = this.byId("stepOrder");
-			var oQty = this.byId("stepQuantity");
-			var oComp = this.byId("stepComponents");
-			var oOps = this.byId("stepOperations");
-			var oReview = this.byId("stepReview");
-			oOrder.setSubsequentSteps([oQty]);
-			oQty.setSubsequentSteps([oComp]);
-			oComp.setSubsequentSteps([oOps]);
-			oOps.setSubsequentSteps([oReview]);
-		},
-
 		_resetWizard: function () {
 			this._model().setData(blankModel());
 			this.byId("orderWizard").discardProgress(this.byId("stepOrder"));
-			this.byId("stepOrder").setSubsequentSteps([]);
-			this.byId("stepQuantity").setSubsequentSteps([]);
-			this.byId("stepComponents").setSubsequentSteps([]);
-			this.byId("stepOperations").setSubsequentSteps([]);
 			this._applyPlantDisplays();
 			this._refreshTexts();
 			this._syncSteps();
@@ -546,22 +561,21 @@ sap.ui.define([
 			var bRework = oData.orderType === "REWORK";
 			oData.rework = bRework;
 			oData.orderTypeChosen = !!oData.orderType;
-			oData.material = "";
-			oData.materialDisplay = "";
-			oData.materialText = "";
-			oData.unit = bRework ? "" : oData.unit;
+			if (bRework) {
+				oData.material = "";
+				oData.materialDisplay = "";
+				oData.materialText = "";
+				oData.unit = "";
+				oData.quantity = "";
+			}
 			oData.shortText = "";
 			oData.mrpController = "";
 			oData.productionScheduler = "";
-			oData.quantity = "";
 			oData.components = [];
 			oData.operations = [];
 			oData.useRefSet = "NO";
 			oData.refSet = "";
 			this._clearLater();
-			if (oData.orderTypeChosen) {
-				this._lockBranch();
-			}
 			this._refreshTexts();
 			this._markDirty();
 			this._syncSteps();
@@ -629,6 +643,12 @@ sap.ui.define([
 		},
 
 		_openValueHelp: function (sTitle, aItems, fnSelect) {
+			var that = this;
+			if (this._oValueHelp) {
+				this._oValueHelp.destroy();
+				this._oValueHelp = null;
+			}
+			var oModel = new JSONModel({ items: aItems });
 			var oList = new List({
 				mode: "SingleSelectMaster",
 				items: {
@@ -640,13 +660,15 @@ sap.ui.define([
 					})
 				},
 				itemPress: function (oEvent) {
-					var oCtx = oEvent.getParameter("listItem").getBindingContext();
-					fnSelect(oCtx.getObject());
-					oDialog.close();
+					var oChosen = oEvent.getParameter("listItem").getBindingContext().getObject();
+					that._fnValueHelpSelect = function () {
+						fnSelect(oChosen);
+					};
+					that._oValueHelp.close();
 				}
 			});
-			var oModel = new JSONModel({ items: aItems });
-			var oDialog = new Dialog({
+			oList.setModel(oModel);
+			this._oValueHelp = new Dialog({
 				title: sTitle,
 				contentWidth: "28rem",
 				contentHeight: "24rem",
@@ -655,7 +677,8 @@ sap.ui.define([
 						placeholder: this._text("search"),
 						liveChange: function (oEvent) {
 							var sValue = oEvent.getParameter("newValue");
-							oList.getBinding("items").filter(sValue ? [
+							var oBinding = oList.getBinding("items");
+							oBinding.filter(sValue ? [
 								new Filter({
 									filters: [
 										new Filter("title", FilterOperator.Contains, sValue),
@@ -671,16 +694,21 @@ sap.ui.define([
 				endButton: new Button({
 					text: this._text("closeDialog"),
 					press: function () {
-						oDialog.close();
+						that._fnValueHelpSelect = null;
+						that._oValueHelp.close();
 					}
 				}),
 				afterClose: function () {
-					oDialog.destroy();
+					var fnSelectAfterClose = that._fnValueHelpSelect;
+					that._fnValueHelpSelect = null;
+					if (fnSelectAfterClose) {
+						fnSelectAfterClose();
+					}
 				}
 			});
-			oDialog.setModel(oModel);
-			oList.setModel(oModel);
-			oDialog.open();
+			this._oValueHelp.setModel(oModel);
+			this.getView().addDependent(this._oValueHelp);
+			this._oValueHelp.open();
 		},
 
 		onBomChange: function () {
@@ -758,17 +786,9 @@ sap.ui.define([
 			this._syncSteps();
 		},
 
-		onNavigationChange: function () {
-			var sKey = this._stepKey();
-			if (sKey === "components") {
-				this._prepareComponents();
-			}
-			if (sKey === "operations") {
-				this._prepareOperations();
-			}
-			if (sKey === "review") {
-				this._buildReview();
-			}
+		onNavigationChange: function (oEvent) {
+			var oStep = oEvent && oEvent.getParameter("step");
+			this._enterStep(this._stepKey(oStep));
 			this._syncSteps();
 		},
 
@@ -796,6 +816,7 @@ sap.ui.define([
 				this._buildReview();
 			}
 			this.byId("orderWizard").nextStep();
+			this._enterStep(this._stepKey());
 			this._syncSteps();
 		},
 
@@ -822,6 +843,13 @@ sap.ui.define([
 		onEditOperations: function () {
 			this.byId("orderWizard").goToStep(this.byId("stepOperations"), true);
 			this._syncSteps();
+		},
+
+		onExit: function () {
+			if (this._oValueHelp) {
+				this._oValueHelp.destroy();
+				this._oValueHelp = null;
+			}
 		},
 
 		onCancel: function () {
