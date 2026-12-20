@@ -22,8 +22,12 @@ sap.ui.define([
 						height: "2.5rem",
 						densityAware: false,
 						decorative: false,
-						alt: "MindTek"
-					}).setLayoutData(new OverflowToolbarLayoutData({
+						alt: "Back to MindTek Work",
+						tooltip: "Back to MindTek Work",
+						press: function () {
+							window.location.assign("https://mindtek-ltd.com/work");
+						}
+					}).addStyleClass("sapMPointer").setLayoutData(new OverflowToolbarLayoutData({
 						priority: "NeverOverflow"
 					}))
 				]
